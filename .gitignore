@@ -1,0 +1,30 @@
+.DS_Store
+node_modules
+node_modules/
+.history
+/dist
+
+# local env files
+.env.local
+.env.*.local
+
+# Log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor directories and files
+.idea
+.vscode
+.trae/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+src/views/test/lbDemo2.vue
+src/views/test/lbDemo3.vue 
+src/store/modules/lbtest.js
+src/views/login.vue
+
