@@ -64,8 +64,14 @@ function onChangeRhythm(rhythmId) {
     <!-- 主体区域 -->
     <main class="flex-1 flex overflow-hidden">
       <!-- 左侧和弦面板 -->
-      <section class="w-2/5 h-full p-4">
-        <div class="h-full rounded-3xl p-3 shadow-neu">
+      <section class="w-2/5 w-[400px] p-4">
+        <div class="guitar-shape h-full p-4 shadow-neu relative">
+          <div class="flex items-center justify-between mb-2 h-16">
+            <span class="text-gray-500 text-sm font-medium"></span>
+            <button class="guitar-icon-btn">
+              <img src="./assets/icon.svg" class="guitar-icon" />
+            </button>
+          </div>
           <ChordPad
             :active-chord="currentChord"
             @select-chord="onSelectChord"
@@ -100,3 +106,81 @@ function onChangeRhythm(rhythmId) {
     </main>
   </div>
 </template>
+
+<style scoped>
+.guitar-shape {
+  border-radius: 139px 16px 16px 16px;
+  background-color: #e0e5ec;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.guitar-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background-color: #e0e5ec;
+  box-shadow: 4px 4px 8px #bebebe, -4px -4px 8px #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.guitar-icon-btn:hover {
+  transform: scale(1.05);
+}
+
+.guitar-icon-btn:active {
+  box-shadow: inset 2px 2px 4px #bebebe, inset -2px -2px 4px #ffffff;
+  transform: scale(0.95);
+}
+
+.guitar-icon {
+  width: 20px;
+  height: 20px;
+  opacity: 0.7;
+}
+
+.guitar-shape :deep(.h-full) {
+  height: auto;
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  .guitar-shape {
+    border-radius: clamp(60px, 20vw, 139px) 16px 16px 16px;
+  }
+
+  .guitar-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .guitar-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .guitar-shape {
+    border-radius: clamp(40px, 15vw, 139px) 8px 8px 8px;
+  }
+
+  .guitar-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .guitar-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+</style>

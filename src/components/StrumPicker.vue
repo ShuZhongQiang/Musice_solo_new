@@ -5,6 +5,7 @@ const emit = defineEmits(['strum', 'strum-start', 'strum-stop'])
 
 const LONG_PRESS_MS = 500
 const ANIMATION_DURATION_MS = 150
+const CLICK_RETURN_DELAY_MS = 300
 
 const isPressed = ref(false)
 const isLongPress = ref(false)
@@ -44,7 +45,7 @@ function endPress(e) {
     emit('strum')
     returnTimer = setTimeout(() => {
       hasMovedUp.value = false
-    }, ANIMATION_DURATION_MS)
+    }, CLICK_RETURN_DELAY_MS)
   }
 
   isPressed.value = false
@@ -74,53 +75,24 @@ function cancelPress(e) {
 </script>
 
 <template>
-  <div
-    class="flex items-center justify-center h-full w-full select-none"
-    style="-webkit-touch-callout: none; touch-action: manipulation"
-  >
-    <button
-      type="button"
-      class="relative w-[173px] h-[113px] rounded-[33px] transition-transform duration-150 outline-none select-none"
-      :class="[
-        isLongPress ? 'scale-[0.98]' : 'active:scale-[0.98]'
-      ]"
-      style="-webkit-touch-callout: none; user-select: none; touch-action: manipulation;"
-      @mousedown="startPress"
-      @mouseup="endPress"
-      @mouseleave="cancelPress"
-      @touchstart="startPress"
-      @touchend="endPress"
-      @touchcancel="cancelPress"
-    >
-      <div
-        class="absolute inset-0 rounded-[33px]"
-        style="
-          background: #BFBCBC;
-          box-shadow: inset 0px 0px 11px 6px rgba(0, 0, 0, 0.3);
-        "
-      ></div>
-      <div
-        class="absolute rounded-[33px]"
-        style="
+  <div class="flex items-center justify-center h-full w-full select-none"
+    style="-webkit-touch-callout: none; touch-action: manipulation">
+    <button type="button" class="relative w-3/5 w-[123px] h-[113px] rounded-[33px] outline-none select-none"
+      style="-webkit-touch-callout: none; user-select: none; touch-action: manipulation;" @mousedown="startPress"
+      @mouseup="endPress" @mouseleave="cancelPress" @touchstart="startPress" @touchend="endPress"
+      @touchcancel="cancelPress">
+      <div class="absolute inset-0 rounded-[33px]"
+        style="background: #BFBCBC;box-shadow: inset 0px 0px 11px 6px rgba(0, 0, 0, 0.3);"></div>
+      <div class="absolute rounded-[33px] transition-transform duration-150 ease-out" :class="[
+          hasMovedUp ? 'translate-y-[-60px] scale-[0.98]' : 'scale-[1]'
+        ]" style="
           left: 5px;
           bottom: 8px;
           width: 94.8%;
           height: 32px;
           background: #F1F1F1;
           box-shadow: 0px 4px 10px 0px rgba(0, 0, 0, 0.3), inset 0px -13px 10px 0px rgba(0, 0, 0, 0.3);
-        "
-      ></div>
-      <span
-        class="absolute bottom-3 left-1/2 -translate-x-1/2 text-gray-500 font-bold text-sm tracking-widest whitespace-nowrap"
-        :class="isLongPress ? 'text-emerald-500' : ''"
-      >
-        扫弦拨片
-      </span>
-      <span
-        class="absolute top-1 left-1/2 -translate-x-1/2 text-xs text-gray-400"
-      >
-        ↑↓
-      </span>
+        "></div>
     </button>
   </div>
 </template>
