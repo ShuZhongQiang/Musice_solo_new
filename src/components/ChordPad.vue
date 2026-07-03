@@ -22,20 +22,12 @@ function selectChord(chordName) {
     <div class="flex-1 chord-grid">
       <template v-for="(row, rowIndex) in chords" :key="rowIndex">
         <div class="chord-row">
-          <div
-            v-for="(chord, colIndex) in row"
-            :key="chord"
-            :class="[
+          <div v-for="(chord, colIndex) in row" :key="chord" :class="[
               'chord-cell flex items-center justify-center cursor-pointer transition-all duration-150 border-r border-l border-gray-300',
               activeChord === chord ? 'chord-active' : ''
-            ]"
-            @click="selectChord(chord)"
-          >
+            ]" @click="selectChord(chord)">
             <span class="text-gray-500 font-bold">{{ chord }}</span>
-            <div
-              v-if="activeChord === chord"
-              class="chord-highlight"
-            ></div>
+            <div v-if="activeChord === chord" class="chord-highlight"></div>
           </div>
           <div v-if="colIndex < row.length - 1" class="grid-divider-v"></div>
         </div>
@@ -46,17 +38,23 @@ function selectChord(chordName) {
     <div class="flex items-center justify-center gap-8 mt-4 px-2">
       <button class="control-btn">
         <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0019 16V8a1 1 0 00-1.6-.8l-5.333 4zM4.066 11.2a1 1 0 000 1.6l5.334 4A1 1 0 0011 16V8a1 1 0 00-1.6-.8l-5.334 4z">
+          </path>
         </svg>
       </button>
       <button class="control-btn">
         <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z">
+          </path>
         </svg>
       </button>
       <button class="control-btn">
         <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M11.933 12.8a1 1 0 000-1.6L6.6 7.2A1 1 0 005 8v8a1 1 0 001.6.8l5.333-4zM19.933 12.8a1 1 0 000-1.6l-5.333-4A1 1 0 0013 8v8a1 1 0 001.6.8l5.333-4z">
+          </path>
         </svg>
       </button>
     </div>

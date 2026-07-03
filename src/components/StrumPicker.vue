@@ -75,7 +75,7 @@ function cancelPress(e) {
 </script>
 
 <template>
-  <div class="flex items-center justify-center h-full w-full select-none"
+  <div class="flex items-center justify-end h-full w-full select-none"
     style="-webkit-touch-callout: none; touch-action: manipulation">
     <button type="button" class="relative w-3/5 w-[123px] h-[113px] rounded-[33px] outline-none select-none"
       style="-webkit-touch-callout: none; user-select: none; touch-action: manipulation;" @mousedown="startPress"
