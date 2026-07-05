@@ -43,7 +43,10 @@ function onChordMouseUp() {
     clearTimeout(longPressTimer.value)
     longPressTimer.value = null
   }
-  longPressChord.value = null
+  if (longPressChord.value) {
+    selectChord(longPressChord.value)
+    longPressChord.value = null
+  }
 }
 
 function onChordMouseLeave() {
