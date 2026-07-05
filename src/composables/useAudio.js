@@ -35,10 +35,7 @@ export function useAudio() {
         audioContext,
         'acoustic_guitar_steel',
         {
-          soundfont: 'FluidR3_GM',
-          nameToUrl: (name, soundfont, format) => {
-            return `https://gleitz.github.io/midi-js-soundfonts/${soundfont}/${name}-${format}.js`
-          }
+          soundfont: 'FluidR3_GM'
         }
       )
       currentInstrument.value = instrument
