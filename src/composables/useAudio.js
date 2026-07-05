@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import Soundfont from 'soundfont-player'
+import { useRhythmEngine, RHYTHM_PATTERNS } from './useRhythmEngine.js'
 
 const CHORD_TYPE = {
   MAJOR: 'major',
@@ -280,19 +281,28 @@ export function useAudio() {
   const isReady = ref(false)
   const currentInstrument = ref(null)
 
-  function registerChord(name, notes) {
+  function registerChord(name, notes, voicing = null) {
     if (name && notes && Array.isArray(notes) && notes.length > 0) {
       CHORD_MAP[name] = notes
     }
+    if (name && voicing) {
+      rhythmEngine.registerVoicing(name, voicing)
+    }
   }
 
-  let loopId = null
-  let loopChordName = null
-  let loopBpm = 80
+  function registerChordVoicing(name, voicing) {
+    if (name && voicing) {
+      rhythmEngine.registerVoicing(name, voicing)
+    }
+  }
 
   const masterGain = audioContext.createGain()
   masterGain.gain.value = 2.0
   masterGain.connect(audioContext.destination)
+
+  const rhythmEngine = useRhythmEngine(audioContext, currentInstrument, {
+    customVoicings: {}
+  })
 
   async function loadInstrument() {
     if (isLoading.value || isReady.value) return
@@ -346,31 +356,38 @@ export function useAudio() {
     })
   }
 
-  function startLoop(chordName, bpm = 80) {
-    stopLoop()
-    loopChordName = chordName
-    loopBpm = bpm
-
-    const intervalMs = (60 / bpm) * 1000
-
-    const tick = async () => {
-      await playChord(loopChordName, 1.0)
-      loopId = setTimeout(tick, intervalMs)
+  async function playRhythm(chordName, patternId, bpm = 80) {
+    await ensureContext()
+    if (!currentInstrument.value) {
+      console.warn('节奏型引擎：乐器未加载')
+      return
     }
-
-    tick()
-
-    return {
-      stop: stopLoop
-    }
+    rhythmEngine.playPattern(chordName, patternId, bpm)
   }
 
-  function stopLoop() {
-    if (loopId) {
-      clearTimeout(loopId)
-      loopId = null
+  async function startRhythmLoop(chordName, patternId, bpm = 80) {
+    await ensureContext()
+    if (!currentInstrument.value) {
+      console.warn('节奏型引擎：乐器未加载')
+      return
     }
-    loopChordName = null
+    return rhythmEngine.startLoop(chordName, patternId, bpm)
+  }
+
+  function stopRhythmLoop() {
+    rhythmEngine.stopLoop()
+  }
+
+  function setRhythmChord(chordName) {
+    rhythmEngine.setChord(chordName)
+  }
+
+  function setRhythmPattern(patternId) {
+    rhythmEngine.setPattern(patternId)
+  }
+
+  function setRhythmBpm(bpm) {
+    rhythmEngine.setBpm(bpm)
   }
 
   return {
@@ -379,8 +396,14 @@ export function useAudio() {
     currentInstrument,
     loadInstrument,
     playChord,
-    startLoop,
-    stopLoop,
-    registerChord
+    playRhythm,
+    startRhythmLoop,
+    stopRhythmLoop,
+    setRhythmChord,
+    setRhythmPattern,
+    setRhythmBpm,
+    registerChord,
+    registerChordVoicing,
+    RHYTHM_PATTERNS
   }
 }

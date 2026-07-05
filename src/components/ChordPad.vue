@@ -69,7 +69,7 @@ defineExpose({
     <div class="flex-1 chord-grid">
       <template v-for="(row, rowIndex) in chords" :key="rowIndex">
         <div class="chord-row">
-          <div v-for="(chord, colIndex) in row" :key="chord" :class="[
+          <div v-for="chord in row" :key="chord" :class="[
               'chord-cell flex items-center justify-center cursor-pointer transition-all duration-150 border-r border-l border-gray-300',
               activeChord === chord ? 'chord-active' : '',
               longPressChord === chord ? 'chord-long-press' : ''

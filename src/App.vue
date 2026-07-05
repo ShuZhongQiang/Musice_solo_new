@@ -7,12 +7,25 @@ import RhythmSelector from './components/RhythmSelector.vue'
 import ChordModal from './components/ChordModal.vue'
 import ChordDiagram from './components/ChordDiagram.vue'
 
-const { isLoading, isReady, loadInstrument, playChord, startLoop, stopLoop, registerChord } =
-  useAudio()
+const {
+  isLoading,
+  isReady,
+  loadInstrument,
+  playChord,
+  playRhythm,
+  startRhythmLoop,
+  stopRhythmLoop,
+  setRhythmChord,
+  setRhythmPattern,
+  setRhythmBpm,
+  registerChord,
+  RHYTHM_PATTERNS
+} = useAudio()
 
 const currentChord = ref('C')
 const isLooping = ref(false)
 const rhythm = ref(1)
+const bpm = ref(80)
 const chordPadRef = ref(null)
 const strumPickerRef = ref(null)
 const isSpacePressed = ref(false)
@@ -46,24 +59,44 @@ onUnmounted(() => {
 
 function onSelectChord(name) {
   currentChord.value = name
+  if (isLooping.value) {
+    setRhythmChord(name)
+  }
 }
 
 function onStrum() {
-  playChord(currentChord.value, 1.5)
+  playRhythm(currentChord.value, rhythm.value, bpm.value)
 }
 
 function onStrumStart() {
   isLooping.value = true
-  startLoop(currentChord.value, 80)
+  startRhythmLoop(currentChord.value, rhythm.value, bpm.value)
 }
 
 function onStrumStop() {
   isLooping.value = false
-  stopLoop()
+  stopRhythmLoop()
 }
 
 function onChangeRhythm(rhythmId) {
   rhythm.value = rhythmId
+  if (isLooping.value) {
+    setRhythmPattern(rhythmId)
+  }
+}
+
+function increaseBpm() {
+  bpm.value = Math.min(bpm.value + 4, 240)
+  if (isLooping.value) {
+    setRhythmBpm(bpm.value)
+  }
+}
+
+function decreaseBpm() {
+  bpm.value = Math.max(bpm.value - 4, 40)
+  if (isLooping.value) {
+    setRhythmBpm(bpm.value)
+  }
 }
 
 function openChordModal(chord = null) {
@@ -88,7 +121,7 @@ function saveChord(newChord) {
     ...newChord,
     voicing: newChord.voicing || null
   }
-  registerChord(newChord.name, newChord.notes)
+  registerChord(newChord.name, newChord.notes, newChord.voicing)
   availableChords.value = Object.keys(customChords.value)
   closeChordModal()
 }
@@ -141,9 +174,16 @@ function handleKeyUp(e) {
     <!-- 顶部标题栏 -->
     <header class="flex items-center justify-between px-8 py-4 shrink-0">
       <h1 class="text-2xl font-bold text-gray-700">余音绕梁</h1>
-      <div class="flex items-center gap-3">
-        <span class="text-gray-500">当前和弦:</span>
-        <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2">
+          <span class="text-gray-500">当前和弦:</span>
+          <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
+        </div>
+        <div class="flex items-center gap-1 bg-white/40 rounded-full px-2 py-1 shadow-neu">
+          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95" @click="decreaseBpm">−</button>
+          <span class="text-sm font-medium text-gray-600 w-12 text-center">BPM {{ bpm }}</span>
+          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95" @click="increaseBpm">+</button>
+        </div>
         <span v-if="isLoading" class="text-sm text-gray-400">加载中…</span>
         <span v-else-if="isReady" class="text-sm text-emerald-500">就绪</span>
       </div>
@@ -181,7 +221,7 @@ function handleKeyUp(e) {
 
         <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
           <div class="flex items-center justify-center gap-6">
-            <RhythmSelector :model-value="rhythm" @change-rhythm="onChangeRhythm" />
+            <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS" @change-rhythm="onChangeRhythm" />
             <div class="w-px h-16 bg-gray-300"></div>
             <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart" @strum-stop="onStrumStop" />
           </div>
