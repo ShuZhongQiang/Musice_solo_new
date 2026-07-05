@@ -1,21 +1,277 @@
 import { ref } from 'vue'
 import Soundfont from 'soundfont-player'
 
-const CHORD_MAP = {
-  C: ['C3', 'E3', 'G3', 'C4', 'E4'],
-  G: ['G2', 'B2', 'D3', 'G3', 'B3'],
-  Am: ['A2', 'E3', 'A3', 'C4', 'E4'],
-  F: ['F2', 'C3', 'F3', 'A3', 'C4'],
-  D: ['D3', 'A3', 'D4', 'F#4'],
-  Em: ['E2', 'B2', 'E3', 'G3', 'B3'],
-  Em7: ['E2', 'G2', 'B2', 'E3', 'G3', 'B3', 'D4'],
-  E: ['E2', 'B2', 'E3', 'G#3', 'B3'],
-  A: ['A2', 'E3', 'A3', 'C#4', 'E4'],
-  Dm: ['D3', 'A3', 'D4', 'F4'],
-  G7: ['G2', 'B2', 'D3', 'F3', 'G3'],
-  Cmaj7: ['C3', 'E3', 'G3', 'B3', 'C4'],
-  Bm: ['B2', 'F#3', 'B3', 'D4', 'F#4'],
-  'D/#F': ['F#2', 'D3', 'A3', 'D4', 'F#4']
+const CHORD_TYPE = {
+  MAJOR: 'major',
+  MINOR: 'minor',
+  SEVENTH: 'seventh',
+  MAJOR_SEVENTH: 'major_seventh',
+  MINOR_SEVENTH: 'minor_seventh',
+  DIMINISHED: 'diminished',
+  AUGMENTED: 'augmented',
+  SUSPENDED: 'suspended'
+}
+
+/**
+ * 内置和弦库。
+ * - notes: 用于 soundfont 播放的音符列表。
+ * - voicing: 用于六线谱图示的真实按法。
+ *   数组顺序均为 6弦 -> 1弦（索引 0 = 六弦 E2，索引 5 = 一弦 E4）。
+ *   frets: -1 闷音，0 空弦，>0 按品。
+ *   fingers: 0 无/空/闷，1-4 手指编号。
+ *   barre: { fret, startString, endString, finger }，startString/endString 同样按 6->1 索引。
+ */
+const CHORD_LIBRARY = [
+  {
+    name: 'C',
+    displayName: 'C',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['C3', 'E3', 'G3', 'C4', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 3, 2, 0, 1, 0],
+      fingers: [0, 3, 2, 0, 1, 0],
+      barre: null
+    },
+    range: { min: 'C2', max: 'E5' },
+    description: '明亮、稳定的和弦，常用于流行音乐的主和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'G',
+    displayName: 'G',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['G2', 'B2', 'D3', 'G3', 'B3', 'G4'],
+    voicing: {
+      baseFret: 1,
+      frets: [3, 2, 0, 0, 0, 3],
+      fingers: [2, 1, 0, 0, 0, 3],
+      barre: null
+    },
+    range: { min: 'G2', max: 'B4' },
+    description: '开放、宽广的和弦，常用作属和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Am',
+    displayName: 'Am',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['A2', 'E3', 'A3', 'C4', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 0, 2, 2, 1, 0],
+      fingers: [0, 0, 2, 3, 1, 0],
+      barre: null
+    },
+    range: { min: 'A2', max: 'E5' },
+    description: '忧伤、柔和的和弦，常用于表达情感',
+    color: '#f59e0b'
+  },
+  {
+    name: 'F',
+    displayName: 'F',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['F2', 'C3', 'F3', 'A3', 'C4', 'F4'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 2, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 1, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'F2', max: 'C5' },
+    description: '温暖、柔和的和弦，常用作下属和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'D',
+    displayName: 'D',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['D3', 'A3', 'D4', 'F#4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, -1, 0, 2, 3, 2],
+      fingers: [0, 0, 0, 1, 3, 2],
+      barre: null
+    },
+    range: { min: 'D2', max: 'A5' },
+    description: '明亮、有力的和弦，常用于摇滚和流行音乐',
+    color: '#10b981'
+  },
+  {
+    name: 'Em',
+    displayName: 'Em',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['E2', 'B2', 'E3', 'G3', 'B3', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [0, 2, 2, 0, 0, 0],
+      fingers: [0, 2, 3, 0, 0, 0],
+      barre: null
+    },
+    range: { min: 'E2', max: 'B4' },
+    description: '深沉、忧郁的和弦，常用作副和弦',
+    color: '#f59e0b'
+  },
+  {
+    name: 'Em7',
+    displayName: 'Em7',
+    type: CHORD_TYPE.MINOR_SEVENTH,
+    typeLabel: '小七和弦',
+    intervals: ['根音', '小三度', '纯五度', '小七度'],
+    notes: ['E2', 'B2', 'E3', 'G3', 'D4', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [0, 2, 2, 0, 3, 0],
+      fingers: [0, 1, 2, 0, 3, 0],
+      barre: null
+    },
+    range: { min: 'E2', max: 'D5' },
+    description: '柔和、爵士感的和弦，常用于流行和爵士音乐',
+    color: '#8b5cf6'
+  },
+  {
+    name: 'E',
+    displayName: 'E',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['E2', 'B2', 'E3', 'G#3', 'B3', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [0, 2, 2, 1, 0, 0],
+      fingers: [0, 2, 3, 1, 0, 0],
+      barre: null
+    },
+    range: { min: 'E2', max: 'B4' },
+    description: '强烈、有力的和弦，常用于摇滚音乐',
+    color: '#10b981'
+  },
+  {
+    name: 'A',
+    displayName: 'A',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['A2', 'E3', 'A3', 'C#4', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 0, 2, 2, 2, 0],
+      fingers: [0, 0, 1, 2, 3, 0],
+      barre: null
+    },
+    range: { min: 'A2', max: 'E5' },
+    description: '明亮、开朗的和弦，常用于流行音乐',
+    color: '#10b981'
+  },
+  {
+    name: 'Dm',
+    displayName: 'Dm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['D3', 'A3', 'D4', 'F4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, -1, 0, 2, 3, 1],
+      fingers: [0, 0, 0, 2, 3, 1],
+      barre: null
+    },
+    range: { min: 'D2', max: 'A5' },
+    description: '柔和、忧郁的和弦，常用于民谣和流行音乐',
+    color: '#f59e0b'
+  },
+  {
+    name: 'G7',
+    displayName: 'G7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['G2', 'B2', 'D3', 'G3', 'B3', 'F4'],
+    voicing: {
+      baseFret: 1,
+      frets: [3, 2, 0, 0, 0, 1],
+      fingers: [3, 2, 0, 0, 0, 1],
+      barre: null
+    },
+    range: { min: 'G2', max: 'D5' },
+    description: '紧张、有张力的和弦，常用于解决到主和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'Cmaj7',
+    displayName: 'Cmaj7',
+    type: CHORD_TYPE.MAJOR_SEVENTH,
+    typeLabel: '大七和弦',
+    intervals: ['根音', '大三度', '纯五度', '大七度'],
+    notes: ['C3', 'E3', 'G3', 'B3', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 3, 2, 0, 0, 0],
+      fingers: [0, 3, 2, 0, 0, 0],
+      barre: null
+    },
+    range: { min: 'C2', max: 'B4' },
+    description: '梦幻、柔和的和弦，常用于爵士和流行音乐',
+    color: '#3b82f6'
+  },
+  {
+    name: 'Bm',
+    displayName: 'Bm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['B2', 'F#3', 'B3', 'D4', 'F#4'],
+    voicing: {
+      baseFret: 2,
+      frets: [-1, 2, 4, 4, 3, 2],
+      fingers: [0, 1, 3, 4, 2, 1],
+      barre: { fret: 2, startString: 1, endString: 5, finger: 1 }
+    },
+    range: { min: 'B2', max: 'F#5' },
+    description: '忧伤、深沉的和弦，常用于摇滚和流行音乐',
+    color: '#f59e0b'
+  },
+  {
+    name: 'D/#F',
+    displayName: 'D/F#',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦（转位）',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['F#2', 'D3', 'A3', 'D4', 'F#4'],
+    voicing: {
+      baseFret: 1,
+      frets: [2, -1, 0, 2, 3, 2],
+      fingers: [1, 0, 0, 2, 4, 3],
+      barre: null
+    },
+    range: { min: 'F#2', max: 'A5' },
+    description: 'D和弦的第一转位，常用于和弦进行中的低音连接',
+    color: '#10b981'
+  }
+]
+
+const CHORD_MAP = {}
+CHORD_LIBRARY.forEach(chord => {
+  CHORD_MAP[chord.name] = chord.notes
+})
+
+export { CHORD_LIBRARY, CHORD_TYPE }
+
+export function getVoicing(name) {
+  const chord = CHORD_LIBRARY.find(c => c.name === name)
+  return chord ? chord.voicing : null
 }
 
 export function useAudio() {
@@ -23,6 +279,12 @@ export function useAudio() {
   const isLoading = ref(false)
   const isReady = ref(false)
   const currentInstrument = ref(null)
+
+  function registerChord(name, notes) {
+    if (name && notes && Array.isArray(notes) && notes.length > 0) {
+      CHORD_MAP[name] = notes
+    }
+  }
 
   let loopId = null
   let loopChordName = null
@@ -118,6 +380,7 @@ export function useAudio() {
     loadInstrument,
     playChord,
     startLoop,
-    stopLoop
+    stopLoop,
+    registerChord
   }
 }

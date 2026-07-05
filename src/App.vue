@@ -1,11 +1,13 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useAudio } from './composables/useAudio.js'
+import { useAudio, CHORD_LIBRARY } from './composables/useAudio.js'
 import ChordPad from './components/ChordPad.vue'
 import StrumPicker from './components/StrumPicker.vue'
 import RhythmSelector from './components/RhythmSelector.vue'
+import ChordModal from './components/ChordModal.vue'
+import ChordDiagram from './components/ChordDiagram.vue'
 
-const { isLoading, isReady, loadInstrument, playChord, startLoop, stopLoop } =
+const { isLoading, isReady, loadInstrument, playChord, startLoop, stopLoop, registerChord } =
   useAudio()
 
 const currentChord = ref('C')
@@ -14,6 +16,15 @@ const rhythm = ref(1)
 const chordPadRef = ref(null)
 const strumPickerRef = ref(null)
 const isSpacePressed = ref(false)
+const showChordModal = ref(false)
+const editChordData = ref(null)
+
+const customChords = ref({})
+CHORD_LIBRARY.forEach(chord => {
+  customChords.value[chord.name] = chord
+})
+
+const availableChords = ref(Object.keys(customChords.value))
 
 const LONG_PRESS_MS = 500
 let spacePressTimer = null
@@ -53,6 +64,33 @@ function onStrumStop() {
 
 function onChangeRhythm(rhythmId) {
   rhythm.value = rhythmId
+}
+
+function openChordModal(chord = null) {
+  editChordData.value = chord
+  showChordModal.value = true
+}
+
+function onEditChord(chordName) {
+  const chord = CHORD_LIBRARY.find(c => c.name === chordName)
+  if (chord) {
+    openChordModal(chord)
+  }
+}
+
+function closeChordModal() {
+  showChordModal.value = false
+  editChordData.value = null
+}
+
+function saveChord(newChord) {
+  customChords.value[newChord.name] = {
+    ...newChord,
+    voicing: newChord.voicing || null
+  }
+  registerChord(newChord.name, newChord.notes)
+  availableChords.value = Object.keys(customChords.value)
+  closeChordModal()
 }
 
 function handleKeyDown(e) {
@@ -118,21 +156,27 @@ function handleKeyUp(e) {
         <div class="guitar-shape h-full p-4 shadow-neu relative">
           <div class="flex items-center justify-between mb-2 h-16">
             <span class="text-gray-500 text-sm font-medium"></span>
-            <button class="guitar-icon-btn">
+            <button class="guitar-icon-btn" @click="openChordModal()">
               <img src="./assets/icon.svg" class="guitar-icon" />
             </button>
           </div>
-          <ChordPad ref="chordPadRef" :active-chord="currentChord" @select-chord="onSelectChord" />
+          <ChordPad 
+  ref="chordPadRef" 
+  :active-chord="currentChord" 
+  :available-chords="availableChords"
+  @select-chord="onSelectChord" 
+  @edit-chord="onEditChord"
+/>
         </div>
       </section>
 
       <!-- 右侧区域 -->
       <section class="w-full h-full flex flex-col p-4">
         <div class="flex-1 rounded-3xl p-6 shadow-neu bg-white/50">
-          <div class="h-full flex flex-col items-center justify-center text-gray-400">
-            <span class="text-lg">自由弹唱模式</span>
-            <span class="text-sm mt-2">选择左侧和弦后点击下方拨片演奏</span>
-          </div>
+          <ChordDiagram
+            :chord-name="currentChord"
+            :custom-chords="customChords"
+          />
         </div>
 
         <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
@@ -144,6 +188,13 @@ function handleKeyUp(e) {
         </div>
       </section>
     </main>
+    
+    <ChordModal 
+      :visible="showChordModal" 
+      :edit-chord="editChordData"
+      @close="closeChordModal"
+      @save="saveChord"
+    />
   </div>
 </template>
 

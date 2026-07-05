@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   chords: {
@@ -9,15 +9,49 @@ const props = defineProps({
   activeChord: {
     type: String,
     default: 'C'
+  },
+  availableChords: {
+    type: Array,
+    default: () => []
   }
 })
 
-const emit = defineEmits(['select-chord'])
+const emit = defineEmits(['select-chord', 'edit-chord'])
 
 const flatChords = computed(() => props.chords.flat())
+const longPressTimer = ref(null)
+const longPressChord = ref(null)
 
 function selectChord(chordName) {
   emit('select-chord', chordName)
+}
+
+function editChord(chordName) {
+  emit('edit-chord', chordName)
+}
+
+function onChordMouseDown(chordName) {
+  longPressChord.value = chordName
+  longPressTimer.value = setTimeout(() => {
+    editChord(chordName)
+    longPressChord.value = null
+  }, 500)
+}
+
+function onChordMouseUp() {
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value)
+    longPressTimer.value = null
+  }
+  longPressChord.value = null
+}
+
+function onChordMouseLeave() {
+  if (longPressTimer.value) {
+    clearTimeout(longPressTimer.value)
+    longPressTimer.value = null
+  }
+  longPressChord.value = null
 }
 
 function getChordByIndex(index) {
@@ -37,8 +71,16 @@ defineExpose({
         <div class="chord-row">
           <div v-for="(chord, colIndex) in row" :key="chord" :class="[
               'chord-cell flex items-center justify-center cursor-pointer transition-all duration-150 border-r border-l border-gray-300',
-              activeChord === chord ? 'chord-active' : ''
-            ]" @click="selectChord(chord)">
+              activeChord === chord ? 'chord-active' : '',
+              longPressChord === chord ? 'chord-long-press' : ''
+            ]" 
+            @click="selectChord(chord)"
+            @mousedown="onChordMouseDown(chord)"
+            @mouseup="onChordMouseUp"
+            @mouseleave="onChordMouseLeave"
+            @touchstart.prevent="onChordMouseDown(chord)"
+            @touchend="onChordMouseUp"
+            @touchcancel="onChordMouseLeave">
             <span class="text-gray-500 font-bold">{{ chord }}</span>
             <div v-if="activeChord === chord" class="chord-highlight"></div>
           </div>
@@ -107,6 +149,10 @@ defineExpose({
   height: 4px;
   background-color: #10b981;
   border-radius: 2px;
+}
+
+.chord-long-press {
+  background-color: rgba(16, 185, 129, 0.1);
 }
 
 .grid-divider-v {
