@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useAudio } from './composables/useAudio.js'
 import ChordPad from './components/ChordPad.vue'
 import StrumPicker from './components/StrumPicker.vue'
@@ -11,9 +11,26 @@ const { isLoading, isReady, loadInstrument, playChord, startLoop, stopLoop } =
 const currentChord = ref('C')
 const isLooping = ref(false)
 const rhythm = ref(1)
+const chordPadRef = ref(null)
+const strumPickerRef = ref(null)
+const isSpacePressed = ref(false)
+
+const LONG_PRESS_MS = 500
+let spacePressTimer = null
+let spaceLongPressFired = false
 
 onMounted(() => {
   loadInstrument()
+  window.addEventListener('keydown', handleKeyDown)
+  window.addEventListener('keyup', handleKeyUp)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+  window.removeEventListener('keyup', handleKeyUp)
+  if (spacePressTimer) {
+    clearTimeout(spacePressTimer)
+  }
 })
 
 function onSelectChord(name) {
@@ -36,6 +53,48 @@ function onStrumStop() {
 
 function onChangeRhythm(rhythmId) {
   rhythm.value = rhythmId
+}
+
+function handleKeyDown(e) {
+  if (e.key >= '1' && e.key <= '9') {
+    const index = parseInt(e.key) - 1
+    if (chordPadRef.value) {
+      const chord = chordPadRef.value.getChordByIndex(index)
+      if (chord) {
+        onSelectChord(chord)
+      }
+    }
+  } else if (e.code === 'Space') {
+    e.preventDefault()
+    if (isSpacePressed.value) return
+
+    isSpacePressed.value = true
+    spaceLongPressFired = false
+
+    spacePressTimer = setTimeout(() => {
+      spaceLongPressFired = true
+      onStrumStart()
+    }, LONG_PRESS_MS)
+  }
+}
+
+function handleKeyUp(e) {
+  if (e.code === 'Space') {
+    e.preventDefault()
+
+    if (spacePressTimer) {
+      clearTimeout(spacePressTimer)
+      spacePressTimer = null
+    }
+
+    if (spaceLongPressFired) {
+      onStrumStop()
+    } else {
+      onStrum()
+    }
+
+    isSpacePressed.value = false
+  }
 }
 </script>
 
@@ -63,7 +122,7 @@ function onChangeRhythm(rhythmId) {
               <img src="./assets/icon.svg" class="guitar-icon" />
             </button>
           </div>
-          <ChordPad :active-chord="currentChord" @select-chord="onSelectChord" />
+          <ChordPad ref="chordPadRef" :active-chord="currentChord" @select-chord="onSelectChord" />
         </div>
       </section>
 
@@ -80,7 +139,7 @@ function onChangeRhythm(rhythmId) {
           <div class="flex items-center justify-center gap-6">
             <RhythmSelector :model-value="rhythm" @change-rhythm="onChangeRhythm" />
             <div class="w-px h-16 bg-gray-300"></div>
-            <StrumPicker @strum="onStrum" @strum-start="onStrumStart" @strum-stop="onStrumStop" />
+            <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart" @strum-stop="onStrumStop" />
           </div>
         </div>
       </section>

@@ -1,5 +1,12 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+
+const props = defineProps({
+  pressed: {
+    type: Boolean,
+    default: false
+  }
+})
 
 const emit = defineEmits(['strum', 'strum-start', 'strum-stop'])
 
@@ -13,6 +20,16 @@ const hasMovedUp = ref(false)
 let pressTimer = null
 let returnTimer = null
 let longPressFired = false
+
+watch(() => props.pressed, (newVal, oldVal) => {
+  if (newVal && !oldVal) {
+    hasMovedUp.value = true
+  } else if (!newVal && oldVal) {
+    returnTimer = setTimeout(() => {
+      hasMovedUp.value = false
+    }, CLICK_RETURN_DELAY_MS)
+  }
+})
 
 function startPress(e) {
   if (e.cancelable) e.preventDefault()

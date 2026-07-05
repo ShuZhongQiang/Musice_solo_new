@@ -1,5 +1,7 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   chords: {
     type: Array,
     default: () => [['Am', 'Em', 'C'], ['F', 'Em7', 'G'], ['Bm', 'D/#F', 'D']]
@@ -12,9 +14,20 @@ defineProps({
 
 const emit = defineEmits(['select-chord'])
 
+const flatChords = computed(() => props.chords.flat())
+
 function selectChord(chordName) {
   emit('select-chord', chordName)
 }
+
+function getChordByIndex(index) {
+  return flatChords.value[index]
+}
+
+defineExpose({
+  getChordByIndex,
+  flatChords
+})
 </script>
 
 <template>
