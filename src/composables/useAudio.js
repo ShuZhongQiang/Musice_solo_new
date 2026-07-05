@@ -8,12 +8,14 @@ const CHORD_MAP = {
   F: ['F2', 'C3', 'F3', 'A3', 'C4'],
   D: ['D3', 'A3', 'D4', 'F#4'],
   Em: ['E2', 'B2', 'E3', 'G3', 'B3'],
+  Em7: ['E2', 'G2', 'B2', 'E3', 'G3', 'B3', 'D4'],
   E: ['E2', 'B2', 'E3', 'G#3', 'B3'],
   A: ['A2', 'E3', 'A3', 'C#4', 'E4'],
   Dm: ['D3', 'A3', 'D4', 'F4'],
   G7: ['G2', 'B2', 'D3', 'F3', 'G3'],
   Cmaj7: ['C3', 'E3', 'G3', 'B3', 'C4'],
-  Bm: ['B2', 'F#3', 'B3', 'D4', 'F#4']
+  Bm: ['B2', 'F#3', 'B3', 'D4', 'F#4'],
+  'D/#F': ['F#2', 'D3', 'A3', 'D4', 'F#4']
 }
 
 export function useAudio() {
@@ -25,6 +27,10 @@ export function useAudio() {
   let loopId = null
   let loopChordName = null
   let loopBpm = 80
+
+  const masterGain = audioContext.createGain()
+  masterGain.gain.value = 2.0
+  masterGain.connect(audioContext.destination)
 
   async function loadInstrument() {
     if (isLoading.value || isReady.value) return
@@ -38,6 +44,7 @@ export function useAudio() {
           soundfont: 'FluidR3_GM'
         }
       )
+      instrument.connect(masterGain)
       currentInstrument.value = instrument
       isReady.value = true
     } catch (err) {
@@ -68,8 +75,12 @@ export function useAudio() {
     }
 
     const now = audioContext.currentTime
-    notes.forEach((note) => {
-      instrument.play(note, now, { duration })
+    const strumDelay = 0.03
+
+    notes.forEach((note, index) => {
+      const delay = index * strumDelay
+      const gain = 0.9 + (notes.length - index) * 0.05
+      instrument.play(note, now + delay, { duration, gain: Math.min(gain, 1.2) })
     })
   }
 
