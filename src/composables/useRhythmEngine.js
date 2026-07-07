@@ -27,12 +27,9 @@ export const RHYTHM_PATTERNS = [
   {
     id: 2,
     name: '扫弦',
-    beatsPerLoop: 4,
+    beatsPerLoop: 1,
     steps: [
       { time: 0, strings: [1, 2, 3, 4, 5, 6], velocity: 0.9, duration: 0.8, isMute: false, direction: 'down' },
-      { time: 1, strings: [1, 2, 3, 4, 5, 6], velocity: 0.85, duration: 0.8, isMute: false, direction: 'down' },
-      { time: 2, strings: [1, 2, 3, 4, 5, 6], velocity: 0.85, duration: 0.8, isMute: false, direction: 'down' },
-      { time: 3, strings: [1, 2, 3, 4, 5, 6], velocity: 0.8, duration: 0.8, isMute: false, direction: 'up' }
     ]
   },
   {
