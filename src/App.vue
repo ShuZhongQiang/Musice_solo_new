@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, watch, computed } from 'vue'
 import { useAudio, CHORD_LIBRARY } from './composables/useAudio.js'
 import { addUserSong } from './utils/songUtils.js'
+import { chordToStringNotes } from './utils/noteUtils.js'
 import ChordPad from './components/ChordPad.vue'
 import StrumPicker from './components/StrumPicker.vue'
 import RhythmSelector from './components/RhythmSelector.vue'
@@ -11,12 +12,16 @@ import RhythmEditor from './components/RhythmEditor.vue'
 import SongLibrary from './components/SongLibrary.vue'
 import LyricsDisplay from './components/LyricsDisplay.vue'
 import AddSongModal from './components/AddSongModal.vue'
+import StringPad from './components/StringPad.vue'
 
 const {
   isLoading,
   isReady,
   loadInstrument,
   playChord,
+  playStringNote,
+  stopStringNote,
+  stopAllStringNotes,
   playRhythm,
   startRhythmLoop,
   stopRhythmLoop,
@@ -34,6 +39,7 @@ const {
 const MODE_FREE = 'free'
 const MODE_SCORE = 'score'
 const MODE_LIBRARY = 'library'
+const MODE_STRINGS = 'strings'
 
 const currentMode = ref(MODE_FREE)
 const currentChord = ref('C')
@@ -61,6 +67,12 @@ CHORD_LIBRARY.forEach(chord => {
 })
 
 const availableChords = ref(Object.keys(customChords.value))
+
+const stringNotes = computed(() => {
+  return chordToStringNotes(currentChord.value, Object.values(customChords.value))
+})
+
+const activeStringNoteKeys = ref({})
 
 const songChords = computed(() => {
   if (!currentSong.value) return []
@@ -138,8 +150,14 @@ onUnmounted(() => {
 function switchMode(mode) {
   stopRhythmLoop()
   isLooping.value = false
+  
+  if (currentMode.value === MODE_STRINGS) {
+    stopAllStringNotes()
+    activeStringNoteKeys.value = {}
+  }
+  
   currentMode.value = mode
-  if (mode === MODE_FREE) {
+  if (mode === MODE_FREE || mode === MODE_STRINGS) {
     currentSong.value = null
     lyricsIndex.value = 0
     currentChord.value = 'C'
@@ -190,8 +208,30 @@ function getExpectedChord() {
 function onStrum() {
   if (currentMode.value === MODE_SCORE) {
     handleScoreStrum()
-  } else {
+  } else if (currentMode.value === MODE_FREE) {
     playRhythm(currentChord.value, rhythm.value, bpm.value)
+  }
+}
+
+function onPlayString({ stringIndex }) {
+  if (currentMode.value !== MODE_STRINGS) return
+  
+  const note = stringNotes.value[stringIndex]
+  if (note) {
+    const result = playStringNote(note, 3.0)
+    if (result && result.noteKey) {
+      activeStringNoteKeys.value[stringIndex] = result.noteKey
+    }
+  }
+}
+
+function onStopString({ stringIndex }) {
+  if (currentMode.value !== MODE_STRINGS) return
+  
+  const noteKey = activeStringNoteKeys.value[stringIndex]
+  if (noteKey) {
+    stopStringNote(noteKey)
+    delete activeStringNoteKeys.value[stringIndex]
   }
 }
 
@@ -332,6 +372,7 @@ function handleKeyDown(e) {
       }
     }
   } else if (e.code === 'Space') {
+    if (currentMode.value === MODE_STRINGS) return
     e.preventDefault()
     if (isSpacePressed.value) return
 
@@ -349,6 +390,7 @@ function handleKeyUp(e) {
   if (currentMode.value === MODE_LIBRARY) return
   
   if (e.code === 'Space') {
+    if (currentMode.value === MODE_STRINGS) return
     e.preventDefault()
 
     if (spacePressTimer) {
@@ -389,7 +431,7 @@ function handleKeyUp(e) {
         <div class="flex items-center gap-4">
           <div class="flex items-center gap-1 bg-white/40 rounded-full p-1 shadow-neu">
             <button type="button" :class="[
-                'px-4 py-2 rounded-full text-sm font-medium transition-all',
+                'px-3 py-2 rounded-full text-sm font-medium transition-all',
                 currentMode === MODE_FREE 
                   ? 'bg-emerald-500 text-white shadow-neu-inset' 
                   : 'text-gray-600 hover:bg-white/60'
@@ -397,12 +439,20 @@ function handleKeyUp(e) {
               自由弹唱
             </button>
             <button type="button" :class="[
-                'px-4 py-2 rounded-full text-sm font-medium transition-all',
+                'px-3 py-2 rounded-full text-sm font-medium transition-all',
                 currentMode === MODE_SCORE 
                   ? 'bg-emerald-500 text-white shadow-neu-inset' 
                   : 'text-gray-600 hover:bg-white/60'
               ]" @click="openLibrary">
               跟谱弹唱
+            </button>
+            <button type="button" :class="[
+                'px-3 py-2 rounded-full text-sm font-medium transition-all',
+                currentMode === MODE_STRINGS 
+                  ? 'bg-emerald-500 text-white shadow-neu-inset' 
+                  : 'text-gray-600 hover:bg-white/60'
+              ]" @click="switchMode(MODE_STRINGS)">
+              手动按弦
             </button>
           </div>
 
@@ -422,7 +472,7 @@ function handleKeyUp(e) {
             </button>
           </div>
 
-          <div v-if="currentMode === MODE_FREE" class="flex items-center gap-2">
+          <div v-if="currentMode === MODE_FREE || currentMode === MODE_STRINGS" class="flex items-center gap-2">
             <span class="text-gray-500">当前和弦:</span>
             <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
           </div>
@@ -461,12 +511,15 @@ function handleKeyUp(e) {
           </div>
 
           <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
-            <div class="flex items-center justify-center gap-6">
-              <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS.value" @change-rhythm="onChangeRhythm"
-                @edit-rhythm="openRhythmEditor" @add-rhythm="openRhythmEditor" />
+            <div v-if="currentMode === MODE_STRINGS" class="flex items-center justify-center">
+              <StringPad :string-notes="stringNotes" :is-enabled="isReady" @play-string="onPlayString" @stop-string="onStopString" />
+            </div>
+            <div v-else class="flex items-center justify-center gap-6">
+              <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS.value" 
+                @change-rhythm="onChangeRhythm" @edit-rhythm="openRhythmEditor" @add-rhythm="openRhythmEditor" />
               <div class="w-px h-16 bg-gray-300"></div>
-              <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart"
-                @strum-stop="onStrumStop" />
+              <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" 
+                @strum="onStrum" @strum-start="onStrumStart" @strum-stop="onStrumStop" />
             </div>
           </div>
         </section>

@@ -81,4 +81,24 @@ export function fretToNote(stringIndex, fret) {
   return midiToNote(openMidi + fret)
 }
 
+export function chordToStringNotes(chordName, chordLibrary) {
+  const chord = chordLibrary.find(c => c.name === chordName)
+  
+  if (!chord || !chord.voicing) {
+    return OPEN_STRINGS.slice()
+  }
+
+  const { frets } = chord.voicing
+  
+  return frets.map((fret, stringIndex) => {
+    if (fret === -1) {
+      return null
+    }
+    if (fret === 0) {
+      return OPEN_STRINGS[stringIndex]
+    }
+    return fretToNote(stringIndex, fret)
+  })
+}
+
 export { OPEN_STRINGS }

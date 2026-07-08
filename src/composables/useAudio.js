@@ -696,6 +696,49 @@ export function useAudio() {
     })
   }
 
+  const activeStringSources = ref(new Map())
+
+  async function playStringNote(note, duration = 3.0) {
+    await ensureContext()
+    const instrument = currentInstrument.value
+    if (!instrument) return null
+
+    if (!note) {
+      return null
+    }
+
+    const now = audioContext.currentTime
+    const source = instrument.play(note, now, { duration: duration, gain: 1.0 })
+    
+    const noteKey = `${note}-${Date.now()}`
+    activeStringSources.value.set(noteKey, source)
+    
+    return { source, noteKey }
+  }
+
+  function stopStringNote(noteKey) {
+    const source = activeStringSources.value.get(noteKey)
+    if (source) {
+      try {
+        source.stop()
+      } catch (e) {
+        console.warn('停止音符失败:', e)
+      }
+      activeStringSources.value.delete(noteKey)
+    }
+  }
+
+  function stopAllStringNotes() {
+    activeStringSources.value.forEach((source, key) => {
+      try {
+        source.stop()
+      } catch (e) {
+        console.warn('停止音符失败:', e)
+      }
+    })
+    activeStringSources.value.clear()
+  }
+
   async function playRhythm(chordName, patternId, bpm = 80) {
     await ensureContext()
     if (!currentInstrument.value) {
@@ -736,6 +779,9 @@ export function useAudio() {
     currentInstrument,
     loadInstrument,
     playChord,
+    playStringNote,
+    stopStringNote,
+    stopAllStringNotes,
     playRhythm,
     startRhythmLoop,
     stopRhythmLoop,

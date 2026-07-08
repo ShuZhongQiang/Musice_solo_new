@@ -89,9 +89,9 @@ defineExpose({
               <span class="text-gray-500 font-bold">{{ chord }}</span>
               <div v-if="activeChord === chord" class="chord-highlight"></div>
             </div>
-            <div v-else class="chord-cell-empty flex-1"></div>
+            <div v-else :class="['chord-cell-empty flex-1', colIndex > 0 ? 'border-l border-gray-300' : '']"></div>
           </template>
-          <div v-for="i in (3 - row.length)" :key="'empty-' + i" class="chord-cell-empty flex-1"></div>
+          <div v-for="i in (3 - row.length)" :key="'empty-' + i" :class="['chord-cell-empty flex-1', (row.length + i) > 1 ? 'border-l border-gray-300' : '']"></div>
         </div>
         <div v-if="rowIndex < chords.length - 1" class="grid-divider-h"></div>
       </template>
@@ -142,6 +142,7 @@ defineExpose({
   flex: 1;
   position: relative;
   font-size: 16px;
+  user-select: none;
 }
 
 .chord-cell:hover {
@@ -150,6 +151,7 @@ defineExpose({
 
 .chord-cell-empty {
   flex: 1;
+  user-select: none;
 }
 
 .chord-highlight {
