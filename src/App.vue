@@ -442,12 +442,11 @@ function handleKeyUp(e) {
       <main class="flex-1 flex overflow-hidden">
         <section class="w-2/5 w-[400px] p-4">
           <div class="guitar-shape h-full p-4 shadow-neu relative">
-            <div class="flex items-center justify-between mb-2 h-16">
+            <div class="flex items-center justify-center mb-2 h-16">
               <span v-if="currentMode === MODE_SCORE && currentSong" class="text-gray-500 text-sm font-medium">
                 {{ currentSong.artist }} · {{ currentSong.key }}调
               </span>
-              <span v-else class="text-gray-500 text-sm font-medium"></span>
-              <button class="guitar-icon-btn" @click="openChordModal()">
+              <button class="guitar-icon-btn ml-auto" @click="openChordModal()">
                 <img src="./assets/icon.svg" class="guitar-icon" />
               </button>
             </div>

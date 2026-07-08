@@ -260,6 +260,346 @@ const CHORD_LIBRARY = [
     range: { min: 'F#2', max: 'A5' },
     description: 'D和弦的第一转位，常用于和弦进行中的低音连接',
     color: '#10b981'
+  },
+  {
+    name: 'Cadd9',
+    displayName: 'Cadd9',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '加九和弦',
+    intervals: ['根音', '大三度', '纯五度', '九度'],
+    notes: ['C3', 'E3', 'G3', 'D4', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 3, 2, 0, 3, 0],
+      fingers: [0, 3, 2, 0, 4, 0],
+      barre: null
+    },
+    range: { min: 'C2', max: 'D5' },
+    description: '明亮、现代感的加九和弦，常用于流行音乐',
+    color: '#10b981'
+  },
+  {
+    name: 'Dadd9',
+    displayName: 'Dadd9',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '加九和弦',
+    intervals: ['根音', '大三度', '纯五度', '九度'],
+    notes: ['D3', 'A3', 'D4', 'E4', 'F#4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, -1, 0, 2, 0, 2],
+      fingers: [0, 0, 0, 1, 0, 2],
+      barre: null
+    },
+    range: { min: 'D2', max: 'A5' },
+    description: '温暖、柔和的加九和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Fmaj7',
+    displayName: 'Fmaj7',
+    type: CHORD_TYPE.MAJOR_SEVENTH,
+    typeLabel: '大七和弦',
+    intervals: ['根音', '大三度', '纯五度', '大七度'],
+    notes: ['F2', 'C3', 'F3', 'A3', 'E4'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 2, 1, 0],
+      fingers: [1, 3, 4, 2, 1, 0],
+      barre: { fret: 1, startString: 0, endString: 4, finger: 1 }
+    },
+    range: { min: 'F2', max: 'C5' },
+    description: '梦幻、爵士感的大七和弦',
+    color: '#3b82f6'
+  },
+  {
+    name: 'Gmaj7',
+    displayName: 'Gmaj7',
+    type: CHORD_TYPE.MAJOR_SEVENTH,
+    typeLabel: '大七和弦',
+    intervals: ['根音', '大三度', '纯五度', '大七度'],
+    notes: ['G2', 'B2', 'D3', 'G3', 'F#4'],
+    voicing: {
+      baseFret: 1,
+      frets: [3, 2, 0, 0, 0, 2],
+      fingers: [3, 2, 0, 0, 0, 1],
+      barre: null
+    },
+    range: { min: 'G2', max: 'B4' },
+    description: '开放、梦幻的大七和弦',
+    color: '#3b82f6'
+  },
+  {
+    name: 'Am7',
+    displayName: 'Am7',
+    type: CHORD_TYPE.MINOR_SEVENTH,
+    typeLabel: '小七和弦',
+    intervals: ['根音', '小三度', '纯五度', '小七度'],
+    notes: ['A2', 'E3', 'A3', 'C4', 'G4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 0, 2, 0, 1, 0],
+      fingers: [0, 0, 2, 0, 1, 0],
+      barre: null
+    },
+    range: { min: 'A2', max: 'E5' },
+    description: '柔和、爵士感的小七和弦',
+    color: '#8b5cf6'
+  },
+  {
+    name: 'B7',
+    displayName: 'B7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['B2', 'F#3', 'B3', 'D4', 'A4'],
+    voicing: {
+      baseFret: 2,
+      frets: [-1, 2, 1, 2, 0, 2],
+      fingers: [0, 2, 1, 3, 0, 4],
+      barre: null
+    },
+    range: { min: 'B2', max: 'F#5' },
+    description: '紧张、有张力的属七和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'Fsus4',
+    displayName: 'Fsus4',
+    type: CHORD_TYPE.SUSPENDED,
+    typeLabel: '挂四和弦',
+    intervals: ['根音', '纯四度', '纯五度'],
+    notes: ['F2', 'A3', 'C4', 'F4'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 3, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 1, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'F2', max: 'C5' },
+    description: '悬挂、不稳定的挂四和弦',
+    color: '#6366f1'
+  },
+  {
+    name: 'Gsus4',
+    displayName: 'Gsus4',
+    type: CHORD_TYPE.SUSPENDED,
+    typeLabel: '挂四和弦',
+    intervals: ['根音', '纯四度', '纯五度'],
+    notes: ['G2', 'C3', 'D3', 'G3', 'C4'],
+    voicing: {
+      baseFret: 1,
+      frets: [3, 0, 0, 0, 1, 3],
+      fingers: [3, 0, 0, 0, 1, 4],
+      barre: null
+    },
+    range: { min: 'G2', max: 'B4' },
+    description: '悬挂、不稳定的挂四和弦',
+    color: '#6366f1'
+  },
+  {
+    name: 'A7',
+    displayName: 'A7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['A2', 'E3', 'A3', 'C#4', 'G4'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, 0, 2, 0, 1, 0],
+      fingers: [0, 0, 2, 0, 1, 0],
+      barre: null
+    },
+    range: { min: 'A2', max: 'E5' },
+    description: '紧张、有张力的属七和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'D7',
+    displayName: 'D7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['D3', 'A3', 'D4', 'F#4', 'C5'],
+    voicing: {
+      baseFret: 1,
+      frets: [-1, -1, 0, 2, 1, 2],
+      fingers: [0, 0, 0, 2, 1, 3],
+      barre: null
+    },
+    range: { min: 'D2', max: 'A5' },
+    description: '紧张、有张力的属七和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'E7',
+    displayName: 'E7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['E2', 'B2', 'E3', 'G#3', 'D4'],
+    voicing: {
+      baseFret: 1,
+      frets: [0, 2, 0, 1, 0, 0],
+      fingers: [0, 2, 0, 1, 0, 0],
+      barre: null
+    },
+    range: { min: 'E2', max: 'B4' },
+    description: '紧张、有张力的属七和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'Cm',
+    displayName: 'Cm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['C3', 'Eb3', 'G3', 'C4', 'Eb4'],
+    voicing: {
+      baseFret: 3,
+      frets: [-1, 3, 5, 5, 4, 3],
+      fingers: [0, 1, 3, 4, 2, 1],
+      barre: { fret: 3, startString: 1, endString: 5, finger: 1 }
+    },
+    range: { min: 'C2', max: 'Eb5' },
+    description: '忧伤、柔和的小三和弦',
+    color: '#f59e0b'
+  },
+  {
+    name: 'Fm',
+    displayName: 'Fm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['F3', 'Ab3', 'C4', 'F4', 'Ab4'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 3, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 1, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'F2', max: 'C5' },
+    description: '忧伤、柔和的小三和弦',
+    color: '#f59e0b'
+  },
+  {
+    name: 'Gm',
+    displayName: 'Gm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['G3', 'Bb3', 'D4', 'G4', 'Bb4'],
+    voicing: {
+      baseFret: 3,
+      frets: [3, 5, 5, 3, 3, 3],
+      fingers: [1, 3, 4, 1, 1, 1],
+      barre: { fret: 3, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'G2', max: 'D5' },
+    description: '忧伤、柔和的小三和弦',
+    color: '#f59e0b'
+  },
+  {
+    name: 'Ab',
+    displayName: 'Ab',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['Ab3', 'C4', 'Eb4', 'Ab4', 'C5'],
+    voicing: {
+      baseFret: 4,
+      frets: [4, 6, 6, 5, 4, 4],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 4, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'Ab2', max: 'Eb5' },
+    description: '明亮、稳定的大三和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Bb',
+    displayName: 'Bb',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['Bb3', 'D4', 'F4', 'Bb4', 'D5'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 2, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 1, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'Bb2', max: 'F5' },
+    description: '明亮、稳定的大三和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Eb',
+    displayName: 'Eb',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['Eb3', 'G3', 'Bb3', 'Eb4', 'G4'],
+    voicing: {
+      baseFret: 6,
+      frets: [6, 8, 8, 7, 6, 6],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 6, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'Eb2', max: 'Bb4' },
+    description: '明亮、稳定的大三和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Db',
+    displayName: 'Db',
+    type: CHORD_TYPE.MAJOR,
+    typeLabel: '大三和弦',
+    intervals: ['根音', '大三度', '纯五度'],
+    notes: ['Db3', 'F3', 'Ab3', 'Db4', 'F4'],
+    voicing: {
+      baseFret: 4,
+      frets: [4, 6, 6, 5, 4, 4],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 4, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'Db2', max: 'Ab4' },
+    description: '明亮、稳定的大三和弦',
+    color: '#10b981'
+  },
+  {
+    name: 'Eb7',
+    displayName: 'Eb7',
+    type: CHORD_TYPE.SEVENTH,
+    typeLabel: '属七和弦',
+    intervals: ['根音', '大三度', '纯五度', '小七度'],
+    notes: ['Eb3', 'G3', 'Bb3', 'Eb4', 'Db5'],
+    voicing: {
+      baseFret: 6,
+      frets: [6, 8, 8, 7, 6, 1],
+      fingers: [1, 3, 4, 2, 1, 0],
+      barre: { fret: 6, startString: 0, endString: 4, finger: 1 }
+    },
+    range: { min: 'Eb2', max: 'Bb4' },
+    description: '紧张、有张力的属七和弦',
+    color: '#ef4444'
+  },
+  {
+    name: 'Bbm',
+    displayName: 'Bbm',
+    type: CHORD_TYPE.MINOR,
+    typeLabel: '小三和弦',
+    intervals: ['根音', '小三度', '纯五度'],
+    notes: ['Bb3', 'Db4', 'F4', 'Bb4', 'Db5'],
+    voicing: {
+      baseFret: 1,
+      frets: [1, 3, 3, 3, 1, 1],
+      fingers: [1, 3, 4, 2, 1, 1],
+      barre: { fret: 1, startString: 0, endString: 5, finger: 1 }
+    },
+    range: { min: 'Bb2', max: 'F5' },
+    description: '忧伤、柔和的小三和弦',
+    color: '#f59e0b'
   }
 ]
 

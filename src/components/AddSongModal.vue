@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { parseLyrics, extractChordsFromLyrics } from '../utils/songUtils.js'
+import { CHORD_LIBRARY } from '../composables/useAudio.js'
 
 const props = defineProps({
   visible: {
@@ -20,6 +21,10 @@ const lyricsText = ref('')
 
 const keys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
+const definedChords = computed(() => {
+  return new Set(CHORD_LIBRARY.map(c => c.name))
+})
+
 const parsedLyrics = computed(() => {
   return parseLyrics(lyricsText.value)
 })
@@ -28,8 +33,12 @@ const extractedChords = computed(() => {
   return extractChordsFromLyrics(parsedLyrics.value)
 })
 
+const undefinedChords = computed(() => {
+  return extractedChords.value.filter(c => !definedChords.value.has(c))
+})
+
 const isValid = computed(() => {
-  return title.value.trim() && parsedLyrics.value.length > 0
+  return title.value.trim() && parsedLyrics.value.length > 0 && undefinedChords.value.length === 0
 })
 
 watch(() => props.visible, (newVal) => {
@@ -82,11 +91,12 @@ function getChordColor(chord) {
     <Transition name="modal">
       <div v-if="visible" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" @click="handleClose"></div>
-        
-        <div class="relative w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl bg-[#e0e5ec] shadow-2xl flex flex-col">
+
+        <div
+          class="relative w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-3xl bg-[#e0e5ec] shadow-2xl flex flex-col">
           <header class="p-6 border-b border-gray-200 flex items-center justify-between shrink-0">
             <h3 class="text-xl font-bold text-gray-700">添加歌曲</h3>
-            <button type="button" 
+            <button type="button"
               class="w-8 h-8 rounded-full bg-white/60 shadow-neu flex items-center justify-center hover:bg-white/80 transition-colors"
               @click="handleClose">
               <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -94,7 +104,7 @@ function getChordColor(chord) {
               </svg>
             </button>
           </header>
-          
+
           <main class="flex-1 overflow-y-auto p-6 space-y-6">
             <div class="grid grid-cols-2 gap-4">
               <div>
@@ -108,7 +118,7 @@ function getChordColor(chord) {
                   class="w-full px-4 py-3 rounded-xl bg-white/60 shadow-neu text-gray-700 placeholder-gray-400 outline-none focus:shadow-neu-inset transition-shadow" />
               </div>
             </div>
-            
+
             <div class="grid grid-cols-3 gap-4">
               <div>
                 <label class="block text-sm font-medium text-gray-600 mb-2">调性</label>
@@ -130,19 +140,33 @@ function getChordColor(chord) {
                   class="w-full px-4 py-3 rounded-xl bg-white/60 shadow-neu text-gray-700 outline-none focus:shadow-neu-inset transition-shadow" />
               </div>
             </div>
-            
+
             <div>
               <label class="block text-sm font-medium text-gray-600 mb-2">歌词与和弦 *</label>
               <p class="text-xs text-gray-400 mb-2">格式：在歌词前用方括号标注和弦，如 [C]夜空中最亮的星</p>
               <textarea v-model="lyricsText" rows="8" placeholder="[C]夜空中最亮的星&#10;[G]能否听清&#10;[Am]那仰望的人&#10;[F]心底的孤独和叹息"
                 class="w-full px-4 py-3 rounded-xl bg-white/60 shadow-neu text-gray-700 placeholder-gray-400 outline-none focus:shadow-neu-inset transition-shadow resize-none font-mono text-sm"></textarea>
             </div>
-            
+
             <div v-if="parsedLyrics.length > 0" class="p-4 rounded-xl bg-white/40 shadow-neu">
               <h4 class="text-sm font-medium text-gray-600 mb-3">预览</h4>
+
+              <div v-if="undefinedChords.length > 0" class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200">
+                <p class="text-sm text-red-600 font-medium mb-2">以下和弦未定义，请先在和弦库中添加：</p>
+                <div class="flex flex-wrap gap-2">
+                  <span v-for="chord in undefinedChords" :key="chord"
+                    class="px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-600">
+                    {{ chord }}
+                  </span>
+                </div>
+                <p class="text-xs text-red-500 mt-2">提示：点击左侧吉他图标进入和弦库添加这些和弦</p>
+              </div>
+
               <div class="flex flex-wrap gap-2 mb-4">
-                <span v-for="chord in extractedChords" :key="chord"
-                  :class="['px-3 py-1 rounded-full text-sm font-medium', getChordColor(chord)]">
+                <span v-for="chord in extractedChords" :key="chord" :class="[
+                    'px-3 py-1 rounded-full text-sm font-medium',
+                    undefinedChords.includes(chord) ? 'bg-red-100 text-red-600' : getChordColor(chord)
+                  ]">
                   {{ chord }}
                 </span>
               </div>
@@ -161,22 +185,19 @@ function getChordColor(chord) {
               </div>
             </div>
           </main>
-          
+
           <footer class="p-6 border-t border-gray-200 flex items-center justify-end gap-4 shrink-0">
-            <button type="button" 
+            <button type="button"
               class="px-6 py-3 rounded-xl text-gray-600 bg-white/60 shadow-neu hover:bg-white/80 transition-colors font-medium"
               @click="handleClose">
               取消
             </button>
-            <button type="button" 
-              :disabled="!isValid"
-              :class="[
+            <button type="button" :disabled="!isValid" :class="[
                 'px-6 py-3 rounded-xl font-medium transition-all',
                 isValid 
                   ? 'bg-emerald-500 text-white shadow-neu hover:bg-emerald-600 active:scale-95' 
                   : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              ]"
-              @click="handleSave">
+              ]" @click="handleSave">
               保存歌曲
             </button>
           </footer>
@@ -197,8 +218,8 @@ function getChordColor(chord) {
   opacity: 0;
 }
 
-.modal-enter-from > div:last-child,
-.modal-leave-to > div:last-child {
+.modal-enter-from>div:last-child,
+.modal-leave-to>div:last-child {
   transform: scale(0.95) translateY(20px);
 }
 

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch, nextTick, computed } from 'vue'
+import { ref, watch, nextTick, computed, onMounted } from 'vue'
 
 const props = defineProps({
   lyrics: {
@@ -17,7 +17,7 @@ const props = defineProps({
 })
 
 const lyricsContainer = ref(null)
-const currentLineRef = ref(null)
+const lineRefs = ref({})
 const isAnimating = ref(false)
 
 const progressStates = computed(() => {
@@ -28,7 +28,38 @@ const progressStates = computed(() => {
   })
 })
 
+function setLineRef(el, index) {
+  if (el) {
+    lineRefs.value[index] = el
+  }
+}
+
+function scrollToCurrent() {
+  const currentLine = lineRefs.value[props.currentIndex]
+  if (currentLine && lyricsContainer.value) {
+    const containerRect = lyricsContainer.value.getBoundingClientRect()
+    const lineRect = currentLine.getBoundingClientRect()
+    const containerTop = lyricsContainer.value.scrollTop
+    const scrollTarget = lineRect.top - containerRect.top + containerTop - containerRect.height / 2 + lineRect.height / 2
+    
+    lyricsContainer.value.scrollTo({
+      top: scrollTarget,
+      behavior: 'smooth'
+    })
+  }
+}
+
 watch(() => props.currentIndex, async () => {
+  await nextTick()
+  scrollToCurrent()
+})
+
+watch(() => props.lyrics, async () => {
+  await nextTick()
+  scrollToCurrent()
+}, { deep: true })
+
+onMounted(async () => {
   await nextTick()
   scrollToCurrent()
 })
@@ -41,19 +72,6 @@ watch(() => props.isError, (newVal) => {
     }, 500)
   }
 })
-
-function scrollToCurrent() {
-  if (currentLineRef.value && lyricsContainer.value) {
-    const containerHeight = lyricsContainer.value.offsetHeight
-    const lineTop = currentLineRef.value.offsetTop
-    const lineHeight = currentLineRef.value.offsetHeight
-    const scrollTop = lineTop - containerHeight / 2 + lineHeight / 2
-    lyricsContainer.value.scrollTo({
-      top: scrollTop,
-      behavior: 'smooth'
-    })
-  }
-}
 
 function getLineClass(index) {
   const state = progressStates.value[index]
@@ -78,7 +96,7 @@ function getLineClass(index) {
   <div ref="lyricsContainer" class="lyrics-container w-full h-full overflow-y-auto">
     <div class="lyrics-content py-8">
       <div v-for="(line, index) in lyrics" :key="index"
-        :ref="index === currentIndex ? currentLineRef : null"
+        :ref="(el) => setLineRef(el, index)"
         :class="getLineClass(index)"
         class="relative px-6 py-4 flex flex-col items-center justify-center min-h-[60px]">
         
