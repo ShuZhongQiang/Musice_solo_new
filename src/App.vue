@@ -164,6 +164,12 @@ function closeRhythmEditor() {
 }
 
 function saveRhythm(newPattern) {
+  if (isDefaultPattern(newPattern.id)) {
+    newPattern = {
+      ...newPattern,
+      id: Date.now()
+    }
+  }
   addPattern(newPattern)
   if (isLooping.value && rhythm.value === newPattern.id) {
     setRhythmPattern(newPattern.id)

@@ -49,10 +49,12 @@ export const DEFAULT_PATTERNS = [
 
 const customPatterns = ref([])
 
-export const RHYTHM_PATTERNS = computed(() => [
-  ...DEFAULT_PATTERNS,
-  ...customPatterns.value
-])
+export const RHYTHM_PATTERNS = computed(() => {
+  const map = {}
+  DEFAULT_PATTERNS.forEach(p => { map[p.id] = p })
+  customPatterns.value.forEach(p => { map[p.id] = p })
+  return Object.values(map)
+})
 
 function buildPatternMap() {
   const map = {}
