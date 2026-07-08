@@ -93,7 +93,7 @@ function getLineClass(index) {
 </script>
 
 <template>
-  <div ref="lyricsContainer" class="lyrics-container w-full h-full overflow-y-auto">
+  <div ref="lyricsContainer" class="lyrics-container w-full h-full overflow-y-auto overflow-x-hidden">
     <div class="lyrics-content py-8">
       <div v-for="(line, index) in lyrics" :key="index"
         :ref="(el) => setLineRef(el, index)"
@@ -128,6 +128,7 @@ function getLineClass(index) {
 .lyrics-container {
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
+  overflow-x: hidden;
 }
 
 .lyrics-container::-webkit-scrollbar {
@@ -233,6 +234,7 @@ function getLineClass(index) {
   line-height: 1.6;
   transition: all 0.3s ease;
   text-align: center;
+  overflow-wrap: break-word;
 }
 
 .progress-indicator {
