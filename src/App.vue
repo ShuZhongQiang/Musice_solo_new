@@ -1,12 +1,16 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch, computed } from 'vue'
 import { useAudio, CHORD_LIBRARY } from './composables/useAudio.js'
+import { addUserSong } from './utils/songUtils.js'
 import ChordPad from './components/ChordPad.vue'
 import StrumPicker from './components/StrumPicker.vue'
 import RhythmSelector from './components/RhythmSelector.vue'
 import ChordModal from './components/ChordModal.vue'
 import ChordDiagram from './components/ChordDiagram.vue'
 import RhythmEditor from './components/RhythmEditor.vue'
+import SongLibrary from './components/SongLibrary.vue'
+import LyricsDisplay from './components/LyricsDisplay.vue'
+import AddSongModal from './components/AddSongModal.vue'
 
 const {
   isLoading,
@@ -27,6 +31,11 @@ const {
   DEFAULT_PATTERNS
 } = useAudio()
 
+const MODE_FREE = 'free'
+const MODE_SCORE = 'score'
+const MODE_LIBRARY = 'library'
+
+const currentMode = ref(MODE_FREE)
 const currentChord = ref('C')
 const isLooping = ref(false)
 const rhythm = ref(1)
@@ -38,6 +47,11 @@ const showChordModal = ref(false)
 const editChordData = ref(null)
 const showRhythmEditor = ref(false)
 const editRhythmData = ref(null)
+const showAddSongModal = ref(false)
+
+const currentSong = ref(null)
+const lyricsIndex = ref(0)
+const isChordError = ref(false)
 
 const CUSTOM_PATTERNS_KEY = 'airsing_custom_patterns'
 
@@ -47,6 +61,23 @@ CHORD_LIBRARY.forEach(chord => {
 })
 
 const availableChords = ref(Object.keys(customChords.value))
+
+const songChords = computed(() => {
+  if (!currentSong.value) return []
+  return currentSong.value.chords
+})
+
+const formattedSongChords = computed(() => {
+  if (songChords.value.length === 0) return [['Am', 'Em', 'C'], ['F', 'Em7', 'G'], ['Bm', 'D/#F', 'D']]
+  const result = []
+  for (let i = 0; i < songChords.value.length; i += 3) {
+    result.push(songChords.value.slice(i, i + 3))
+  }
+  while (result.length < 3) {
+    result.push([])
+  }
+  return result
+})
 
 const LONG_PRESS_MS = 500
 let spacePressTimer = null
@@ -79,6 +110,16 @@ watch(RHYTHM_PATTERNS, () => {
   saveCustomPatterns()
 }, { deep: true })
 
+watch(currentSong, (newSong) => {
+  if (newSong) {
+    lyricsIndex.value = 0
+    bpm.value = newSong.bpm || 80
+    if (newSong.chords.length > 0) {
+      currentChord.value = newSong.chords[0]
+    }
+  }
+})
+
 onMounted(() => {
   loadInstrument()
   loadCustomPatterns()
@@ -94,6 +135,44 @@ onUnmounted(() => {
   }
 })
 
+function switchMode(mode) {
+  stopRhythmLoop()
+  isLooping.value = false
+  currentMode.value = mode
+  if (mode === MODE_FREE) {
+    currentSong.value = null
+    lyricsIndex.value = 0
+    currentChord.value = 'C'
+    bpm.value = 80
+  }
+}
+
+function openLibrary() {
+  switchMode(MODE_LIBRARY)
+}
+
+function selectSong(song) {
+  currentSong.value = song
+  switchMode(MODE_SCORE)
+}
+
+function handleAddSong() {
+  showAddSongModal.value = true
+}
+
+function saveSong(song) {
+  addUserSong(song)
+  showAddSongModal.value = false
+  selectSong({ ...song, id: 'user-' + Date.now() })
+}
+
+function resetScore() {
+  lyricsIndex.value = 0
+  if (currentSong.value && currentSong.value.chords.length > 0) {
+    currentChord.value = currentSong.value.chords[0]
+  }
+}
+
 function onSelectChord(name) {
   currentChord.value = name
   if (isLooping.value) {
@@ -101,12 +180,55 @@ function onSelectChord(name) {
   }
 }
 
+function getExpectedChord() {
+  if (!currentSong.value || lyricsIndex.value >= currentSong.value.lyrics.length) {
+    return null
+  }
+  return currentSong.value.lyrics[lyricsIndex.value].chord
+}
+
 function onStrum() {
-  playRhythm(currentChord.value, rhythm.value, bpm.value)
+  if (currentMode.value === MODE_SCORE) {
+    handleScoreStrum()
+  } else {
+    playRhythm(currentChord.value, rhythm.value, bpm.value)
+  }
+}
+
+function handleScoreStrum() {
+  const expectedChord = getExpectedChord()
+  
+  if (!expectedChord) {
+    playRhythm(currentChord.value, rhythm.value, bpm.value)
+    return
+  }
+
+  if (currentChord.value === expectedChord) {
+    playRhythm(currentChord.value, rhythm.value, bpm.value)
+    isChordError.value = false
+    lyricsIndex.value++
+  } else {
+    playRhythm(currentChord.value, rhythm.value, bpm.value)
+    isChordError.value = true
+    setTimeout(() => {
+      isChordError.value = false
+    }, 500)
+  }
 }
 
 function onStrumStart() {
   isLooping.value = true
+  
+  if (currentMode.value === MODE_SCORE) {
+    const expectedChord = getExpectedChord()
+    if (expectedChord && currentChord.value !== expectedChord) {
+      isChordError.value = true
+      setTimeout(() => {
+        isChordError.value = false
+      }, 500)
+    }
+  }
+  
   startRhythmLoop(currentChord.value, rhythm.value, bpm.value)
 }
 
@@ -199,6 +321,8 @@ function saveChord(newChord) {
 }
 
 function handleKeyDown(e) {
+  if (currentMode.value === MODE_LIBRARY) return
+  
   if (e.key >= '1' && e.key <= '9') {
     const index = parseInt(e.key) - 1
     if (chordPadRef.value) {
@@ -222,6 +346,8 @@ function handleKeyDown(e) {
 }
 
 function handleKeyUp(e) {
+  if (currentMode.value === MODE_LIBRARY) return
+  
   if (e.code === 'Space') {
     e.preventDefault()
 
@@ -243,64 +369,118 @@ function handleKeyUp(e) {
 
 <template>
   <div class="h-screen w-screen overflow-hidden bg-neu-bg flex flex-col" style="background-color: #e0e5ec">
-    <!-- 顶部标题栏 -->
-    <header class="flex items-center justify-between px-8 py-4 shrink-0">
-      <h1 class="text-2xl font-bold text-gray-700">余音绕梁</h1>
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <span class="text-gray-500">当前和弦:</span>
-          <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
-        </div>
-        <div class="flex items-center gap-1 bg-white/40 rounded-full px-2 py-1 shadow-neu">
-          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
-            @click="decreaseBpm">−</button>
-          <span class="text-sm font-medium text-gray-600 w-12 text-center">BPM {{ bpm }}</span>
-          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
-            @click="increaseBpm">+</button>
-        </div>
-        <span v-if="isLoading" class="text-sm text-gray-400">加载中…</span>
-        <span v-else-if="isReady" class="text-sm text-emerald-500">就绪</span>
-      </div>
-    </header>
+    <template v-if="currentMode === MODE_LIBRARY">
+      <SongLibrary @select-song="selectSong" @add-song="handleAddSong" />
+    </template>
 
-    <!-- 主体区域 -->
-    <main class="flex-1 flex overflow-hidden">
-      <!-- 左侧和弦面板 -->
-      <section class="w-2/5 w-[400px] p-4">
-        <div class="guitar-shape h-full p-4 shadow-neu relative">
-          <div class="flex items-center justify-between mb-2 h-16">
-            <span class="text-gray-500 text-sm font-medium"></span>
-            <button class="guitar-icon-btn" @click="openChordModal()">
-              <img src="./assets/icon.svg" class="guitar-icon" />
+    <template v-else>
+      <header class="flex items-center justify-between px-8 py-4 shrink-0">
+        <div class="flex items-center gap-4">
+          <button type="button" class="p-2 rounded-full hover:bg-white/40 transition-colors" @click="openLibrary">
+            <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <h1 class="text-2xl font-bold text-gray-700">
+            {{ currentMode === MODE_SCORE && currentSong ? currentSong.title : '余音绕梁' }}
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-1 bg-white/40 rounded-full p-1 shadow-neu">
+            <button type="button" :class="[
+                'px-4 py-2 rounded-full text-sm font-medium transition-all',
+                currentMode === MODE_FREE 
+                  ? 'bg-emerald-500 text-white shadow-neu-inset' 
+                  : 'text-gray-600 hover:bg-white/60'
+              ]" @click="switchMode(MODE_FREE)">
+              自由弹唱
+            </button>
+            <button type="button" :class="[
+                'px-4 py-2 rounded-full text-sm font-medium transition-all',
+                currentMode === MODE_SCORE 
+                  ? 'bg-emerald-500 text-white shadow-neu-inset' 
+                  : 'text-gray-600 hover:bg-white/60'
+              ]" @click="openLibrary">
+              跟谱弹唱
             </button>
           </div>
-          <ChordPad ref="chordPadRef" :active-chord="currentChord" :available-chords="availableChords"
-            @select-chord="onSelectChord" @edit-chord="onEditChord" />
-        </div>
-      </section>
 
-      <!-- 右侧区域 -->
-      <section class="w-full h-full flex flex-col p-4">
-        <div class="flex-1 rounded-3xl p-6 shadow-neu bg-white/50">
-          <ChordDiagram :chord-name="currentChord" :custom-chords="customChords" />
-        </div>
-
-        <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
-          <div class="flex items-center justify-center gap-6">
-            <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS.value" @change-rhythm="onChangeRhythm"
-              @edit-rhythm="openRhythmEditor" @add-rhythm="openRhythmEditor" />
-            <div class="w-px h-16 bg-gray-300"></div>
-            <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart"
-              @strum-stop="onStrumStop" />
+          <div v-if="currentMode === MODE_SCORE" class="flex items-center gap-2">
+            <span class="text-gray-500 text-sm">进度:</span>
+            <div class="w-32 h-2 bg-white/40 rounded-full overflow-hidden shadow-neu-inset">
+              <div class="h-full bg-emerald-500 transition-all duration-300"
+                :style="{ width: `${currentSong ? (lyricsIndex / currentSong.lyrics.length) * 100 : 0}%` }"></div>
+            </div>
+            <button type="button"
+              class="w-7 h-7 rounded-full text-gray-500 hover:bg-white/60 active:scale-95 shadow-neu flex items-center justify-center"
+              @click="resetScore" title="重新开始">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
           </div>
+
+          <div v-if="currentMode === MODE_FREE" class="flex items-center gap-2">
+            <span class="text-gray-500">当前和弦:</span>
+            <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
+          </div>
+
+          <div class="flex items-center gap-1 bg-white/40 rounded-full px-2 py-1 shadow-neu">
+            <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
+              @click="decreaseBpm">−</button>
+            <span class="text-sm font-medium text-gray-600 w-12 text-center">BPM {{ bpm }}</span>
+            <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
+              @click="increaseBpm">+</button>
+          </div>
+          <span v-if="isLoading" class="text-sm text-gray-400">加载中…</span>
+          <span v-else-if="isReady" class="text-sm text-emerald-500">就绪</span>
         </div>
-      </section>
-    </main>
+      </header>
+
+      <main class="flex-1 flex overflow-hidden">
+        <section class="w-2/5 w-[400px] p-4">
+          <div class="guitar-shape h-full p-4 shadow-neu relative">
+            <div class="flex items-center justify-between mb-2 h-16">
+              <span v-if="currentMode === MODE_SCORE && currentSong" class="text-gray-500 text-sm font-medium">
+                {{ currentSong.artist }} · {{ currentSong.key }}调
+              </span>
+              <span v-else class="text-gray-500 text-sm font-medium"></span>
+              <button class="guitar-icon-btn" @click="openChordModal()">
+                <img src="./assets/icon.svg" class="guitar-icon" />
+              </button>
+            </div>
+            <ChordPad ref="chordPadRef" :chords="currentMode === MODE_SCORE ? formattedSongChords : undefined"
+              :active-chord="currentChord" :available-chords="availableChords" @select-chord="onSelectChord"
+              @edit-chord="onEditChord" />
+          </div>
+        </section>
+
+        <section class="w-full h-full flex flex-col p-4">
+          <div class="flex-1 rounded-3xl p-6 shadow-neu bg-white/50 overflow-hidden">
+            <LyricsDisplay v-if="currentMode === MODE_SCORE && currentSong" :lyrics="currentSong.lyrics"
+              :current-index="lyricsIndex" :is-error="isChordError" />
+            <ChordDiagram v-else :chord-name="currentChord" :custom-chords="customChords" />
+          </div>
+
+          <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
+            <div class="flex items-center justify-center gap-6">
+              <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS.value" @change-rhythm="onChangeRhythm"
+                @edit-rhythm="openRhythmEditor" @add-rhythm="openRhythmEditor" />
+              <div class="w-px h-16 bg-gray-300"></div>
+              <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart"
+                @strum-stop="onStrumStop" />
+            </div>
+          </div>
+        </section>
+      </main>
+    </template>
 
     <ChordModal :visible="showChordModal" :edit-chord="editChordData" @close="closeChordModal" @save="saveChord" />
-
     <RhythmEditor :visible="showRhythmEditor" :edit-pattern="editRhythmData" :patterns="RHYTHM_PATTERNS.value"
       @close="closeRhythmEditor" @save="saveRhythm" @delete="deleteRhythm" />
+    <AddSongModal :visible="showAddSongModal" @close="showAddSongModal = false" @save="saveSong" />
   </div>
 </template>
 
