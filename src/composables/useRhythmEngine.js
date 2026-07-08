@@ -1,14 +1,12 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { getVoicing, CHORD_LIBRARY } from './useAudio.js'
 import { fretToNote } from '../utils/noteUtils.js'
 
-// 弦号 1=高音 E（1弦），6=低音 E（6弦）
-// voicing.frets 索引 0=6弦，5=1弦
 function stringNumberToVoicingIndex(stringNumber) {
   return 6 - stringNumber
 }
 
-export const RHYTHM_PATTERNS = [
+export const DEFAULT_PATTERNS = [
   {
     id: 1,
     name: '分解',
@@ -49,13 +47,44 @@ export const RHYTHM_PATTERNS = [
   }
 ]
 
-const PATTERN_MAP = {}
-RHYTHM_PATTERNS.forEach(p => {
-  PATTERN_MAP[p.id] = p
-})
+const customPatterns = ref([])
+
+export const RHYTHM_PATTERNS = computed(() => [
+  ...DEFAULT_PATTERNS,
+  ...customPatterns.value
+])
+
+function buildPatternMap() {
+  const map = {}
+  DEFAULT_PATTERNS.forEach(p => { map[p.id] = p })
+  customPatterns.value.forEach(p => { map[p.id] = p })
+  return map
+}
 
 export function getPatternById(id) {
-  return PATTERN_MAP[id] || RHYTHM_PATTERNS[0]
+  const map = buildPatternMap()
+  return map[id] || DEFAULT_PATTERNS[0]
+}
+
+export function addPattern(pattern) {
+  const existingIndex = customPatterns.value.findIndex(p => p.id === pattern.id)
+  if (existingIndex >= 0) {
+    customPatterns.value[existingIndex] = pattern
+  } else {
+    customPatterns.value.push(pattern)
+  }
+}
+
+export function removePattern(id) {
+  if (id <= 3) return
+  const index = customPatterns.value.findIndex(p => p.id === id)
+  if (index >= 0) {
+    customPatterns.value.splice(index, 1)
+  }
+}
+
+export function isDefaultPattern(id) {
+  return id <= 3
 }
 
 function findChordData(name, customVoicings = {}) {
@@ -103,7 +132,7 @@ function getNotesForStep(step, chordData) {
 export function useRhythmEngine(audioContext, instrumentRef, options = {}) {
   const isLooping = ref(false)
   const currentChordName = ref(null)
-  const currentPatternId = ref(RHYTHM_PATTERNS[0].id)
+  const currentPatternId = ref(DEFAULT_PATTERNS[0].id)
   const currentBpm = ref(80)
 
   let nextLoopStart = 0

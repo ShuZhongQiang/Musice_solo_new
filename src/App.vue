@@ -1,11 +1,12 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAudio, CHORD_LIBRARY } from './composables/useAudio.js'
 import ChordPad from './components/ChordPad.vue'
 import StrumPicker from './components/StrumPicker.vue'
 import RhythmSelector from './components/RhythmSelector.vue'
 import ChordModal from './components/ChordModal.vue'
 import ChordDiagram from './components/ChordDiagram.vue'
+import RhythmEditor from './components/RhythmEditor.vue'
 
 const {
   isLoading,
@@ -19,7 +20,11 @@ const {
   setRhythmPattern,
   setRhythmBpm,
   registerChord,
-  RHYTHM_PATTERNS
+  RHYTHM_PATTERNS,
+  addPattern,
+  removePattern,
+  isDefaultPattern,
+  DEFAULT_PATTERNS
 } = useAudio()
 
 const currentChord = ref('C')
@@ -31,6 +36,10 @@ const strumPickerRef = ref(null)
 const isSpacePressed = ref(false)
 const showChordModal = ref(false)
 const editChordData = ref(null)
+const showRhythmEditor = ref(false)
+const editRhythmData = ref(null)
+
+const CUSTOM_PATTERNS_KEY = 'airsing_custom_patterns'
 
 const customChords = ref({})
 CHORD_LIBRARY.forEach(chord => {
@@ -43,8 +52,36 @@ const LONG_PRESS_MS = 500
 let spacePressTimer = null
 let spaceLongPressFired = false
 
+function loadCustomPatterns() {
+  try {
+    const stored = localStorage.getItem(CUSTOM_PATTERNS_KEY)
+    if (stored) {
+      const patterns = JSON.parse(stored)
+      patterns.forEach(pattern => {
+        addPattern(pattern)
+      })
+    }
+  } catch (e) {
+    console.error('加载自定义节奏型失败:', e)
+  }
+}
+
+function saveCustomPatterns() {
+  try {
+    const customPatterns = RHYTHM_PATTERNS.value.filter(p => !isDefaultPattern(p.id))
+    localStorage.setItem(CUSTOM_PATTERNS_KEY, JSON.stringify(customPatterns))
+  } catch (e) {
+    console.error('保存自定义节奏型失败:', e)
+  }
+}
+
+watch(RHYTHM_PATTERNS, () => {
+  saveCustomPatterns()
+}, { deep: true })
+
 onMounted(() => {
   loadInstrument()
+  loadCustomPatterns()
   window.addEventListener('keydown', handleKeyDown)
   window.addEventListener('keyup', handleKeyUp)
 })
@@ -116,6 +153,35 @@ function closeChordModal() {
   editChordData.value = null
 }
 
+function openRhythmEditor(pattern = null) {
+  editRhythmData.value = pattern
+  showRhythmEditor.value = true
+}
+
+function closeRhythmEditor() {
+  showRhythmEditor.value = false
+  editRhythmData.value = null
+}
+
+function saveRhythm(newPattern) {
+  addPattern(newPattern)
+  if (isLooping.value && rhythm.value === newPattern.id) {
+    setRhythmPattern(newPattern.id)
+  }
+  closeRhythmEditor()
+}
+
+function deleteRhythm(patternId) {
+  removePattern(patternId)
+  if (rhythm.value === patternId) {
+    rhythm.value = DEFAULT_PATTERNS[0].id
+    if (isLooping.value) {
+      setRhythmPattern(rhythm.value)
+    }
+  }
+  closeRhythmEditor()
+}
+
 function saveChord(newChord) {
   customChords.value[newChord.name] = {
     ...newChord,
@@ -180,9 +246,11 @@ function handleKeyUp(e) {
           <span class="text-2xl font-bold text-emerald-500">{{ currentChord }}</span>
         </div>
         <div class="flex items-center gap-1 bg-white/40 rounded-full px-2 py-1 shadow-neu">
-          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95" @click="decreaseBpm">−</button>
+          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
+            @click="decreaseBpm">−</button>
           <span class="text-sm font-medium text-gray-600 w-12 text-center">BPM {{ bpm }}</span>
-          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95" @click="increaseBpm">+</button>
+          <button type="button" class="w-7 h-7 rounded-full text-gray-600 hover:bg-white/60 active:scale-95"
+            @click="increaseBpm">+</button>
         </div>
         <span v-if="isLoading" class="text-sm text-gray-400">加载中…</span>
         <span v-else-if="isReady" class="text-sm text-emerald-500">就绪</span>
@@ -200,41 +268,33 @@ function handleKeyUp(e) {
               <img src="./assets/icon.svg" class="guitar-icon" />
             </button>
           </div>
-          <ChordPad 
-  ref="chordPadRef" 
-  :active-chord="currentChord" 
-  :available-chords="availableChords"
-  @select-chord="onSelectChord" 
-  @edit-chord="onEditChord"
-/>
+          <ChordPad ref="chordPadRef" :active-chord="currentChord" :available-chords="availableChords"
+            @select-chord="onSelectChord" @edit-chord="onEditChord" />
         </div>
       </section>
 
       <!-- 右侧区域 -->
       <section class="w-full h-full flex flex-col p-4">
         <div class="flex-1 rounded-3xl p-6 shadow-neu bg-white/50">
-          <ChordDiagram
-            :chord-name="currentChord"
-            :custom-chords="customChords"
-          />
+          <ChordDiagram :chord-name="currentChord" :custom-chords="customChords" />
         </div>
 
         <div class="shrink-0 mt-4 rounded-3xl p-4 shadow-neu bg-white/50">
           <div class="flex items-center justify-center gap-6">
-            <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS" @change-rhythm="onChangeRhythm" />
+            <RhythmSelector :model-value="rhythm" :patterns="RHYTHM_PATTERNS.value" @change-rhythm="onChangeRhythm"
+              @edit-rhythm="openRhythmEditor" @add-rhythm="openRhythmEditor" />
             <div class="w-px h-16 bg-gray-300"></div>
-            <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart" @strum-stop="onStrumStop" />
+            <StrumPicker ref="strumPickerRef" :pressed="isSpacePressed" @strum="onStrum" @strum-start="onStrumStart"
+              @strum-stop="onStrumStop" />
           </div>
         </div>
       </section>
     </main>
-    
-    <ChordModal 
-      :visible="showChordModal" 
-      :edit-chord="editChordData"
-      @close="closeChordModal"
-      @save="saveChord"
-    />
+
+    <ChordModal :visible="showChordModal" :edit-chord="editChordData" @close="closeChordModal" @save="saveChord" />
+
+    <RhythmEditor :visible="showRhythmEditor" :edit-pattern="editRhythmData" :patterns="RHYTHM_PATTERNS.value"
+      @close="closeRhythmEditor" @save="saveRhythm" @delete="deleteRhythm" />
   </div>
 </template>
 

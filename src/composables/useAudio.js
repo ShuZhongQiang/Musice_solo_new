@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import Soundfont from 'soundfont-player'
-import { useRhythmEngine, RHYTHM_PATTERNS } from './useRhythmEngine.js'
+import { useRhythmEngine, RHYTHM_PATTERNS, addPattern, removePattern, isDefaultPattern, DEFAULT_PATTERNS } from './useRhythmEngine.js'
 
 const CHORD_TYPE = {
   MAJOR: 'major',
@@ -404,6 +404,10 @@ export function useAudio() {
     setRhythmBpm,
     registerChord,
     registerChordVoicing,
-    RHYTHM_PATTERNS
+    RHYTHM_PATTERNS,
+    addPattern,
+    removePattern,
+    isDefaultPattern,
+    DEFAULT_PATTERNS
   }
 }
